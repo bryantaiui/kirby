@@ -110,11 +110,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.addSubview(dropView)
     }
 
-    /// Where the panel hangs from: the status item's window (screen coordinates) and its display's visible area.
+    /// Where the panel hangs from: the status item's button (screen coordinates) and its display's visible area.
     private func statusAnchor() -> MenuBarPanelController.Anchor? {
-        guard let w = statusItem?.button?.window else { return nil }
-        let visible = (w.screen ?? NSScreen.main)?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-        return .init(frame: w.frame, visible: visible, window: w)
+        guard let button = statusItem?.button, let w = button.window else { return nil }
+        let buttonInWindow = button.convert(button.bounds, to: nil)
+        let anchorFrame = w.convertToScreen(buttonInWindow)
+        let screen = NSScreen.screens.first { $0.frame.intersects(anchorFrame) } ?? w.screen ?? NSScreen.main
+        let visible = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+        return .init(frame: anchorFrame, visible: visible, window: w)
     }
 
     /// Brief "it worked" tick (a single one-shot work item, no timers), then back to the resting glyph.

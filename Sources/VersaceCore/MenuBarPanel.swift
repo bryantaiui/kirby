@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 // MARK: - Pure placement & close policy (testable)
@@ -153,7 +154,10 @@ final class MenuBarPanelController: NSObject {
     static let peekSeconds = 3.5
     static let dragHideSeconds = 0.40
     static let iconDropPeekSeconds = 2.6
-    static let behavior: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+    static func collectionBehavior(pinned: Bool) -> NSWindow.CollectionBehavior {
+        [pinned ? .canJoinAllSpaces : .moveToActiveSpace, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+    }
+    static let behavior: NSWindow.CollectionBehavior = collectionBehavior(pinned: true)
 
     struct Anchor { var frame: CGRect; var visible: CGRect; var window: NSWindow? = nil }
 
@@ -162,6 +166,7 @@ final class MenuBarPanelController: NSObject {
     private(set) var panel: NSPanel?
     private var container: PopoverContainerView?
     private var hosting: NSHostingView<RootView>?
+    private var bag = Set<AnyCancellable>()
     private var keyMonitor: Any?
     private var mouseMonitor: Any?
     private var clickMonitor: Any?
@@ -185,6 +190,14 @@ final class MenuBarPanelController: NSObject {
     init(state: AppState, anchor: @escaping () -> Anchor?) {
         self.state = state
         self.anchorProvider = anchor
+        super.init()
+        state.$panelPinned
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] pinned in
+                self?.panel?.collectionBehavior = Self.collectionBehavior(pinned: pinned)
+            }
+            .store(in: &bag)
     }
 
     var window: NSWindow? { panel }
@@ -194,7 +207,12 @@ final class MenuBarPanelController: NSObject {
     func toggle() {
         if isVisible {
             if let p = panel, isStrandedOffCurrentContext(p) {
-                reanchorOnActiveSpace(activate: true)
+                if isPinned {
+                    reanchorOnActiveSpace(activate: true)
+                } else {
+                    hide(.spaceChange)
+                    show(activate: true)
+                }
             } else {
                 hide(.iconToggle)
             }
@@ -212,8 +230,14 @@ final class MenuBarPanelController: NSObject {
         }
         if isVisible {
             if let p = panel, isStrandedOffCurrentContext(p) {
-                reanchorOnActiveSpace(activate: activate)
+                if isPinned {
+                    reanchorOnActiveSpace(activate: activate)
+                } else {
+                    hide(.spaceChange)
+                    show(activate: activate)
+                }
             } else if activate {
+                panel?.orderFrontRegardless()
                 panel?.makeKey()
             }
             return
@@ -221,8 +245,10 @@ final class MenuBarPanelController: NSObject {
         state.shelf.pruneShelf()
         if panel == nil { build() }
         guard let p = panel else { return }
+        p.collectionBehavior = Self.collectionBehavior(pinned: isPinned)
         reposition()
-        if activate { p.makeKeyAndOrderFront(nil) } else { p.orderFrontRegardless() }
+        p.orderFrontRegardless()
+        if activate { p.makeKey() }
         p.invalidateShadow()
         isVisible = true
         state.popoverOpen = true
@@ -352,7 +378,7 @@ final class MenuBarPanelController: NSObject {
         p.backgroundColor = .clear
         p.hasShadow = true
         p.level = .statusBar
-        p.collectionBehavior = Self.behavior
+        p.collectionBehavior = Self.collectionBehavior(pinned: isPinned)
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
         p.becomesKeyOnlyIfNeeded = false
@@ -492,7 +518,10 @@ final class MenuBarPanelController: NSObject {
     func handleSpaceChange() {
         guard isVisible else { return }
         if isPinned {
-            reanchorOnActiveSpace(activate: false)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isVisible, self.isPinned else { return }
+                self.reanchorOnActiveSpace(activate: false)
+            }
         } else {
             hide(.spaceChange)
         }
@@ -508,9 +537,10 @@ final class MenuBarPanelController: NSObject {
 
     private func reanchorOnActiveSpace(activate: Bool) {
         guard let p = panel else { return }
-        p.orderOut(nil)
+        p.collectionBehavior = Self.collectionBehavior(pinned: isPinned)
         reposition()
-        if activate { p.makeKeyAndOrderFront(nil) } else { p.orderFrontRegardless() }
+        p.orderFrontRegardless()
+        if activate { p.makeKey() }
         p.invalidateShadow()
     }
 

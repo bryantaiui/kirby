@@ -106,8 +106,8 @@ extension SelfTest {
             check(p.isVisible && c.isVisible && state.popoverOpen && changes == [true], "shown, state updated, status item told")
             check(p.styleMask.contains(.borderless) && p.styleMask.contains(.nonactivatingPanel), "borderless + non-activating")
             check(p.level == .statusBar, "level = .statusBar")
-            check(p.collectionBehavior == [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle],
-                  "collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle], got \(p.collectionBehavior)")
+            check(p.collectionBehavior == [.moveToActiveSpace, .stationary, .fullScreenAuxiliary, .ignoresCycle],
+                  "unpinned collectionBehavior = [.moveToActiveSpace, .stationary, .fullScreenAuxiliary, .ignoresCycle], got \(p.collectionBehavior)")
             check(!p.hidesOnDeactivate && !p.isReleasedWhenClosed, "hidesOnDeactivate = false, isReleasedWhenClosed = false")
             check(p.canBecomeKey && !p.canBecomeMain && p.hasShadow && !p.isOpaque, "can take keys, has a shadow, transparent for the rounded shape")
             check(p.frame.size == CGSize(width: Metrics.popoverW, height: Metrics.popoverH), "fixed popover size")
@@ -203,6 +203,7 @@ extension SelfTest {
             state.panelPinned = true
             check(UserDefaults.standard.bool(forKey: "panelPinned"), "pin is remembered")
             c.show(activate: false)
+            _ = waitUntil(timeout: 0.2) { c.panel?.collectionBehavior.contains(.canJoinAllSpaces) == true }
             c.handleOutsideClick(at: Self.farAway)
             check(c.isVisible, "pinned: clicking outside does NOT close it")
             check(!c.handleEscape() && c.isVisible, "pinned: Esc does not close it")
@@ -307,16 +308,26 @@ extension SelfTest {
             c.handleSpaceChange()
             check(!c.isVisible && !state.popoverOpen, "unpinned panel hides when active Space changes")
 
+            // Stranded off-space recovery while unpinned: clicking the icon resets and reopens on active Space.
+            c.show(activate: false)
+            c.isOnActiveSpaceProvider = { _ in false }
+            c.toggle()
+            check(c.isVisible && c.panel?.isVisible == true, "clicking icon while unpinned & stranded recovers onto active Space")
+            c.isOnActiveSpaceProvider = { $0.isOnActiveSpace }
+            c.toggle()
+            check(!c.isVisible, "clicking icon while already on active Space hides the unpinned panel")
+
             // Pinned: stays open across Spaces and re-anchors instead of hiding.
             state.panelPinned = true
             c.show(activate: false)
             c.handleSpaceChange()
+            _ = waitUntil(timeout: 0.2) { false }
             check(c.isVisible, "pinned panel remains open when active Space changes")
 
-            // Stranded off-space recovery: clicking the icon re-anchors to active Space instead of closing.
+            // Stranded off-space recovery while pinned: clicking the icon re-anchors to active Space instead of closing.
             c.isOnActiveSpaceProvider = { _ in false }
             c.toggle()
-            check(c.isVisible, "clicking icon while stranded off-Space recovers onto active Space instead of hiding")
+            check(c.isVisible, "clicking icon while pinned & stranded recovers onto active Space instead of hiding")
 
             c.isOnActiveSpaceProvider = { $0.isOnActiveSpace }
             c.toggle()
