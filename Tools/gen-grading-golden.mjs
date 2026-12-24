@@ -1,4 +1,4 @@
-// Generates Sources/VersaceCore/GradingGolden.swift: reference values computed by the ORIGINAL grading.js.
+// Generates Sources/KirbyCore/GradingGolden.swift: reference values computed by the ORIGINAL grading.js.
 // The Swift port (Grading.swift) is checked against these in `--selftest`.
 //
 //   node Tools/gen-grading-golden.mjs <path/to/grading.js> [path/to/backup.json]
@@ -16,7 +16,7 @@ if (!gradingPath) {
 }
 
 // grading.js is plain ESM; copy it next to a .mjs name so Node loads it regardless of package.json "type".
-const tmp = mkdtempSync(join(tmpdir(), "versace-golden-"));
+const tmp = mkdtempSync(join(tmpdir(), "kirby-golden-"));
 copyFileSync(gradingPath, join(tmp, "grading.mjs"));
 const G = await import(pathToFileURL(join(tmp, "grading.mjs")).href);
 
@@ -114,6 +114,6 @@ ${payload}
 """#
 }
 `;
-const out = join(here, "..", "Sources", "VersaceCore", "GradingGolden.swift");
+const out = join(here, "..", "Sources", "KirbyCore", "GradingGolden.swift");
 writeFileSync(out, swift);
 console.log(`wrote ${out}: ${cases.length} synthetic + ${realCases.length} real-backup cases (${(payload.length / 1024).toFixed(0)} KB)`);

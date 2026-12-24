@@ -1,11 +1,11 @@
 #!/bin/zsh
-# One-time setup for Versace's optional PDF sidecar (PDF → Word / PowerPoint / Excel / Markdown).
+# One-time setup for Kirby's optional PDF sidecar (PDF → Word / PowerPoint / Excel / Markdown).
 # Creates a private Python environment in Application Support and downloads the packages from PyPI.
 # Nothing keeps running afterwards. To remove it, delete the folder printed at the end.
 set -euo pipefail
 
 HERE="${0:A:h}"
-DIR="$HOME/Library/Application Support/Versace/pdf-sidecar"
+DIR="$HOME/Library/Application Support/Kirby/pdf-sidecar"
 VENV="$DIR/.venv"
 
 # Python 3.10 or newer; versions with the widest package support come first.

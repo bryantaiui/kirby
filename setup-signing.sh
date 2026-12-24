@@ -1,5 +1,5 @@
 #!/bin/zsh
-# One-time setup: create a local self-signed code-signing identity named "versace-dev" in your login keychain.
+# One-time setup: create a local self-signed code-signing identity named "kirby-dev" in your login keychain.
 #
 # Why: ad-hoc signed builds get a new code identity on every rebuild, so macOS forgets Desktop/Downloads
 # permissions and the Keychain asks again for Supabase session items. Signing every build with the same
@@ -9,7 +9,7 @@
 # It never uses sudo and never touches the System keychain. Remove it any time with:  ./setup-signing.sh --remove
 set -euo pipefail
 
-NAME="versace-dev"
+NAME="kirby-dev"
 KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
 OPENSSL=/usr/bin/openssl   # LibreSSL: writes PKCS#12 files that `security import` accepts (Homebrew OpenSSL 3 does not by default)
 

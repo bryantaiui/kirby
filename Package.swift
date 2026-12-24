@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "Versace",
+    name: "Kirby",
     platforms: [.macOS(.v14)],
     targets: [
-        .target(name: "VersaceCore", path: "Sources/VersaceCore"),
-        .executableTarget(name: "Versace", dependencies: ["VersaceCore"], path: "Sources/Versace"),
+        .target(name: "KirbyCore", path: "Sources/KirbyCore"),
+        .executableTarget(name: "Kirby", dependencies: ["KirbyCore"], path: "Sources/Kirby"),
     ]
 )

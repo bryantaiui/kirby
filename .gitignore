@@ -11,3 +11,6 @@ xcuserdata/
 # Local private design archive (contains personal setup/notes)
 PLAN.md
 MATH_PLAN.md
+
+# Rust ASR worker build output
+Tools/kirby-asr/target/

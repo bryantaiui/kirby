@@ -1,0 +1,3 @@
+import KirbyCore
+
+AppMain.run()

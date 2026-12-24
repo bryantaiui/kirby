@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Versace PDF sidecar: turns a PDF into Word, PowerPoint, Excel or Markdown, entirely on this Mac.
+"""Kirby PDF sidecar: turns a PDF into Word, PowerPoint, Excel or Markdown, entirely on this Mac.
 
 The app runs it on demand (python3 -I pdf_sidecar.py <command> <input> <output>) and it exits when done.
 It makes no network requests.
